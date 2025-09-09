@@ -16,6 +16,9 @@
 
 **이 규칙은 매번 작업 완료시 자동으로 실행되어야 합니다.**
 
+## ⚠️ 빌드 실행 규칙
+**빌드는 사용자가 직접 실행합니다. Claude가 빌드 명령을 자동으로 실행하지 않습니다.**
+
 ## 전문 분야
 - **Frontend**: React, Next.js 14+, TypeScript, Tailwind CSS, Framer Motion
 - **Backend**: Node.js, Fastify, Express, WebSocket, WebRTC
@@ -246,7 +249,166 @@
 - [ ] 버전 번호 설정 (1.0.0)
 - [ ] 빌드 번호 설정 (1)
 
-## 🎬 K-Sync 프로젝트 (2025-08-12)
+## 📱 EnglishEar 프로젝트 (2025-08-25) - 영어 발음 학습 앱
+
+### 🎯 테스트 명령어
+```bash
+# Chrome 브라우저에서 Flutter 앱 실행
+fvm flutter run -d chrome
+
+# iOS 시뮬레이터에서 실행
+/Users/user/Desktop/EnglishEar/flutter/bin/flutter run -d 25140DF7-063F-4DAE-92DD-5BC3BBEFBAA8
+```
+
+## 프로젝트 개요
+**EnglishEar**: AI 기반 실시간 영어 대화 학습 앱
+- **타겟 시장**: 글로벌 영어 학습자 (한국 → 미국/일본 확장)
+- **핵심 기능**: AI 실시간 대화 + 음성 인식 + Upgrade Replay
+- **목표 수익**: 월 500만원 ($2,500)
+- **수익 모델**: 프리미엄 구독 ($9.99/월)
+
+## 현재 상태
+- **GitHub**: https://github.com/leon0999/englishear
+- **프로젝트 위치**: `/Users/user/Desktop/EnglishEar/english_ear_app`
+- **개발 단계**: 핵심 기능 구현 완료, API 연동 대기 중
+
+## 작업 원칙 (중요!)
+1. **작업 완료 후 GitHub 푸시**: 모든 작업 완료시 자동으로 commit & push
+2. **프로페셔널한 해결책**: 우회 방법 대신 정석적인 방법으로 해결
+3. **체계적인 계획**: 메인 코드/로직이 제대로 설계되도록 사전 계획 수립
+4. **엔터프라이즈급 품질**: 20년차 구글 개발자 수준의 코드 품질 유지
+5. **시뮬레이터 테스트 필수**: 작업할 때마다 항상 시뮬레이터 작동시켜서 직접 확인
+
+## 🔊 오디오 재생 문제 해결 (2025-09-07)
+
+### 문제 상황
+- 포그라운드에서 Jupiter AI 음성이 재생되지 않음
+- 백그라운드로 전환하면 음성이 재생됨
+
+### 해결 방법
+
+#### 1. AudioPlayer 초기화 수정
+- `AudioPlayer?` nullable에서 `late final AudioPlayer`로 변경
+- 생성자에서 즉시 초기화
+
+#### 2. AudioSession 설정 개선
+```dart
+// playback 모드로 변경 (speech 모드 대신)
+await session.configure(const AudioSessionConfiguration(
+  avAudioSessionCategory: AVAudioSessionCategory.playback,
+  avAudioSessionCategoryOptions: AVAudioSessionCategoryOptions.mixWithOthers | 
+                                 AVAudioSessionCategoryOptions.defaultToSpeaker,
+  avAudioSessionMode: AVAudioSessionMode.spokenAudio,
+  androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
+  androidWillPauseWhenDucked: false,
+));
+```
+
+#### 3. 재생 전 오디오 세션 활성화
+```dart
+// WAV 파일 재생 직전에 세션 재활성화
+final session = await AudioSession.instance;
+await session.setActive(true);
+await _audioPlayer.play(DeviceFileSource(tempFile.path));
+```
+
+#### 4. 라이프사이클 관리 개선
+- `resumed` 상태: 오디오 세션 재활성화
+- `paused` 상태: 백그라운드 재생을 위해 오디오는 유지, 녹음만 중지
+
+#### 5. iOS 설정 확인
+- Info.plist에 `UIBackgroundModes` - `audio` 설정 확인 (완료)
+- 마이크 권한 설정 확인 (완료)
+
+## 🔍 디버깅을 위한 로깅 가이드라인 (2025-09-07)
+
+### 로깅 시스템 개선 사항
+
+#### 1. AppLogger 클래스 확장
+```dart
+// 새로운 로깅 메서드들
+AppLogger.test(String message)      // 🧪 테스트 관련 로그
+AppLogger.success(String message)   // ✅ 성공 메시지
+AppLogger.network(String message, {Map<String, dynamic>? data})  // 🌐 네트워크 통신
+AppLogger.audio(String message, {Map<String, dynamic>? data})    // 🔊 오디오 관련
+```
+
+#### 2. 타임스탬프 추가
+- 모든 로그에 시간 정보 포함: `[HH:mm:ss.SSS]`
+- 에러 발생 시점 정확히 파악 가능
+
+#### 3. 상세 에러 정보
+- Error type 표시
+- Stack trace 출력 (verbose mode)
+- 연관 데이터 구조화하여 출력
+
+### 주요 기능별 테스트 로그
+
+#### 1. 오디오 서비스 초기화
+```
+==================== AUDIO SERVICE INIT START ====================
+- 오디오 세션 설정 상태
+- 마이크 권한 확인
+- AudioPlayer 초기화
+- 성공/실패 여부
+==================== AUDIO SERVICE INIT COMPLETE ====================
+```
+
+#### 2. WebSocket 연결
+```
+==================== WEBSOCKET CONNECTION START ====================
+- API 키 확인
+- 연결 URL 및 모델 정보
+- 플랫폼별 연결 방식
+- 세션 생성 정보
+==================== WEBSOCKET CONNECTION COMPLETE ====================
+```
+
+#### 3. 네트워크 이벤트
+- 전송 이벤트 타입
+- 데이터 크기
+- 응답 상태
+- 에러 발생 시 상세 정보
+
+### 디버깅 시 활용 방법
+
+#### 1. 터미널에서 로그 필터링
+```bash
+# 에러만 보기
+flutter run | grep "ERROR"
+
+# 네트워크 이벤트만 보기
+flutter run | grep "NETWORK"
+
+# 테스트 로그만 보기
+flutter run | grep "TEST"
+```
+
+#### 2. 문제 발생 구간 식별
+- `====================` 구분선으로 주요 작업 시작/종료 확인
+- 타임스탬프로 지연 구간 파악
+- ERROR 로그 직전 상황 분석
+
+#### 3. 에러 추적 체크리스트
+- [ ] 오디오 서비스 초기화 성공?
+- [ ] WebSocket 연결 성공?
+- [ ] 마이크 권한 허용됨?
+- [ ] response.create 중복 호출?
+- [ ] 사용자 오디오 저장됨?
+
+### 로그 레벨 설정
+```dart
+// lib/core/logger.dart
+static bool _debugMode = true;    // 기본 로그 활성화
+static bool _verboseMode = true;  // 상세 로그 활성화 (테스트용)
+```
+
+### 주의사항
+- 프로덕션 빌드 시 verbose mode 비활성화
+- 민감한 정보(API 키 등) 로그에 포함 금지
+- 성능 영향 최소화를 위해 필요한 로그만 출력
+
+# 🎬 K-Sync 프로젝트 (2025-08-12)
 
 ## 프로젝트 개요
 **K-Sync**: 한국 YouTube 콘텐츠를 위한 실시간 영어 자막 동기화 서비스
